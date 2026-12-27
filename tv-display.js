@@ -21,18 +21,24 @@ function tvRedraw(){
  if(s.recap){tvEl('tvMain').innerHTML='<div class="tvRecap"><div class="tvLabel">'+esc(s.date)+' · Game '+g+' results</div><h2>'+(g===1?'GAME 1 COMPLETE':'LEAGUE NIGHT COMPLETE')+'</h2><div class="fmFlowRows">'+tvResult(s,tvRecapPage)+'</div><div class="tvFooter">Results '+(tvRecapPage+1)+' / 4 · '+(g===1?'Waiting for Game 2':'Great bowling tonight!')+'</div></div>';return}
  tvEl('tvMain').innerHTML='<div class="tvLabel">'+esc(s.date)+' · Game '+g+'</div><div class="tvTotals">'+s.teams.map(t=>'<section><div class="tvTeam">'+esc(t.name)+'</div><div class="tvScore">'+t.total[g-1]+'</div><div class="tvMeta">Includes '+t.handicap+' handicap pins'+(g===2?' · Series '+(t.total[0]+t.total[1]):'')+'</div></section>').join('')+'</div><div class="tvCurrent">'+[['UP NOW',s.active],['NEXT',s.next],['ON DECK',s.deck]].map(([label,id])=>'<div><div class="tvLabel">'+label+'</div><b>'+esc(name(id))+'</b></div>').join('')+'</div><div class="tvPlayers">'+s.teams.map(t=>'<section class="tvRoster"><h2>'+esc(t.name)+'</h2>'+t.players.slice(tvPage*3,tvPage*3+3).map(p=>{let x=p.games[g-1];return '<div class="tvRow '+(String(p.id)===s.active?'active':'')+'"><strong>'+esc(p.name)+'</strong><small>'+(x.absent?'ABSENT':p.late?'LATE':x.complete?'FINAL':'F'+x.frame)+'</small><b>'+x.score+'</b></div>'}).join('')+'</section>').join('')+'</div><div class="tvFooter">Bowlers '+(tvPage*3+1)+'–'+(tvPage*3+3)+' of 9 per team · '+(tvDemoMode?'Demo scoreboard': (tvCastMode?'Live scoreboard':'Same-device live preview'))+'</div>';
 }
-const tvAssets={makingSplash:'01',littleHelp:'01',strikeJuice:'02',pinSlayerIllustrated:'02',vacuum:'02',pissMissile:'03',powerSurge:'03',bourbonStrike:'03',pinpointDiagnosis:'04',ministerStrike:'04',buffySpare:'04',bourbonSpare:'05',threeBooms:'05',karateStrike:'05',loveGame:'06',cleaned:'06',muhaul:'06',catchOfDay:'07',pontoon:'08',kiltCheer:'09',diamondStrike:'10'};
+const tvDirectAssets={cleaned:'tv-cleaned.mp4',muhaul:'tv-muhaul.mp4',loveGame:'tv-loveGame.mp4',vacuum:'tv-vacuum.mp4'};
+const tvAssets={makingSplash:'01',littleHelp:'01',strikeJuice:'02',pinSlayerIllustrated:'02',pissMissile:'03',powerSurge:'03',bourbonStrike:'03',pinpointDiagnosis:'04',ministerStrike:'04',buffySpare:'04',bourbonSpare:'05',threeBooms:'05',karateStrike:'05',catchOfDay:'07',pontoon:'08',kiltCheer:'09',diamondStrike:'10'};
 const tvLoaded={};
 function tvLoadAsset(key){let file=tvAssets[key];if(!file)return Promise.resolve(null);if(!tvLoaded[file])tvLoaded[file]=new Promise(resolve=>{const s=document.createElement('script');s.src='./club-animations-'+file+'.js';s.onload=()=>resolve(true);s.onerror=()=>{delete tvLoaded[file];resolve(false)};document.head.append(s)});return tvLoaded[file].then(()=>window.FM_EXTRA_CELEBRATION_VIDEOS?.[key]||null)}
-let tvCartoonPromise=null;
+let tvCartoonPromise=null,tvActiveVideo=null;
+function tvStopVideo(){
+ const v=tvActiveVideo;tvActiveVideo=null;if(!v)return;
+ try{v.onended=null;v.onerror=null;v.pause();v.removeAttribute('src');v.load()}catch(e){}
+}
+
 function tvCartoonLoad(){if(!tvCartoonPromise)tvCartoonPromise=new Promise(resolve=>{const sc=document.createElement('script');sc.src='./tv-cartoon.js';sc.onload=()=>resolve(typeof drawCartoon==='function');sc.onerror=()=>{tvCartoonPromise=null;resolve(false)};document.head.append(sc)});return tvCartoonPromise}
 function tvEvent(e){
  if(!e||!e.token||e.token===tvEventToken||Date.now()-e.time>12000)return;tvEventToken=e.token;
- const token=++tvPlaySequence,el=tvEl('tvCelebration');clearTimeout(tvEventTimer);
- const close=()=>{if(token===tvPlaySequence){el.hidden=true;el.replaceChildren();}};
+ const token=++tvPlaySequence,el=tvEl('tvCelebration');clearTimeout(tvEventTimer);tvStopVideo();
+ const close=()=>{if(token===tvPlaySequence){tvStopVideo();el.hidden=true;el.replaceChildren();}};
  const audioOn=tvCastMode?!!e.sound:tvSound,volume=Math.max(0,Math.min(1,Number.isFinite(e.volume)?e.volume:.7));
  const configureAudio=()=>{tvEl('partySound').checked=audioOn;tvEl('partyVolume').value=String(volume*100)};
- const fallback=()=>{if(token!==tvPlaySequence)return;el.innerHTML='<div class="tvFallback"><h1>'+esc(e.type==='call'?'YO, YO, YOOOOOO!':(e.type||'').toUpperCase()+'!')+'</h1><p>'+esc(e.player||'')+(e.type==='call'?' · TIME TO BOWL!':'')+'</p></div>';el.hidden=false;clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,4000)};
+ const fallback=()=>{if(token!==tvPlaySequence)return;tvStopVideo();el.innerHTML='<div class="tvFallback"><h1>'+esc(e.type==='call'?'YO, YO, YOOOOOO!':(e.type||'').toUpperCase()+'!')+'</h1><p>'+esc(e.player||'')+(e.type==='call'?' · TIME TO BOWL!':'')+'</p></div>';el.hidden=false;clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,4000)};
  const playCanvas=()=>{tvCartoonLoad().then(ok=>{if(!ok||token!==tvPlaySequence||el.hidden)return;configureAudio();
   if(e.type==='call'){if(audioOn)try{playRecorded('call',volume)}catch(err){}clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,4500);return}
   if(!e.key)return;
@@ -43,8 +49,21 @@ function tvEvent(e){
   clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,(duration+2)*1000);requestAnimationFrame(tick)
  })};
  fallback();clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,14000);
+ const playVideo=(src,direct=false)=>{
+  if(token!==tvPlaySequence||el.hidden)return;
+  const v=document.createElement('video');tvStopVideo();tvActiveVideo=v;
+  let failed=false;
+  const current=()=>!failed&&token===tvPlaySequence&&!el.hidden&&tvActiveVideo===v;
+  const fail=()=>{if(!current())return;failed=true;fallback();if(!direct)playCanvas()};
+  v.muted=!audioOn;v.volume=volume;v.playsInline=true;v.preload='auto';v.onended=close;v.onerror=fail;el.replaceChildren(v);v.src=src;
+  clearTimeout(tvEventTimer);tvEventTimer=setTimeout(fail,25000);
+  // Direct clips include their sound effect in the MP4 itself: no simultaneous
+  // WebAudio, JS base64 decoding or additional canvas required on the television.
+  try{Promise.resolve(v.play()).catch(()=>{if(!current())return;v.muted=true;try{Promise.resolve(v.play()).catch(fail)}catch(err){fail()}})}catch(err){fail()}
+ };
+ if(tvDirectAssets[e.key]){playVideo('./'+tvDirectAssets[e.key],true);return}
  if(!tvAssets[e.key]){playCanvas();return}
- tvLoadAsset(e.key).then(src=>{if(token!==tvPlaySequence||el.hidden)return;if(!src){playCanvas();return}const v=document.createElement('video');v.muted=!audioOn;v.volume=volume;v.playsInline=true;v.src=src;v.onended=close;v.onerror=()=>{fallback();playCanvas()};el.replaceChildren(v);clearTimeout(tvEventTimer);tvEventTimer=setTimeout(close,25000);if(audioOn&&!['ministerStrike','karateStrike','bourbonSpare','pissMissile','pinSlayerIllustrated','powerSurge','threeBooms','pinpointDiagnosis','littleHelp','bourbonStrike','buffySpare','makingSplash','strikeJuice','catchOfDay','pontoon','kiltCheer','diamondStrike'].includes(e.key))tvCartoonLoad().then(ok=>{if(ok&&token===tvPlaySequence&&!el.hidden){configureAudio();try{partyPlay(e.type,0)}catch(err){}}});v.play().catch(()=>{v.muted=true;v.play().catch(()=>{fallback();playCanvas()})})});
+ tvLoadAsset(e.key).then(src=>{if(token!==tvPlaySequence||el.hidden)return;if(!src){playCanvas();return}playVideo(src)}).catch(()=>{if(token===tvPlaySequence&&!el.hidden){fallback();playCanvas()}});
 
 }
 function tvReceive(s,source='local'){
