@@ -337,15 +337,19 @@ function fmRecap(state,date){
     if(!items.length)return [];
     const v=(min?Math.min:Math.max)(...items.map(key));return items.filter(x=>key(x)===v)
   };
-  const person=p=>p.name+' ('+names[p.team]+')';
+  const person=p=>p.name;
   const tied=(items,detail)=>items.map(p=>person(p)+' — '+detail(p)).join('; ');
-  const high=best(actual,p=>Math.max(...p.scores)),series=best(two,p=>p.series),shoes=best(up,p=>p.delta),consistent=best(two,p=>p.spread,true);
+  const high=best(actual,p=>Math.max(...p.scores)),series=best(two,p=>p.series),consistent=best(two,p=>p.spread,true);
+  // The Shoes award is a single scratch game, not a two-game series.
+  // A bowler who missed one game is still eligible for the game actually bowled.
+  const singleImprovement=p=>Math.max(...p.scores)-p.pre.avg;
+  const shoes=best(actual.filter(p=>p.pre&&(p.pre.count>0||p.pre.avg>0)&&singleImprovement(p)>0),singleImprovement);
   const mvp=best(up.filter(p=>winTeams.has(p.team)),p=>p.delta);
   lines.push('','🌟 *WEEKLY AWARDS*');
   if(mvp.length)lines.push('🏅 *MVP — Match Winner’s Edge:* '+tied(mvp,p=>p.series+' total, '+p.delta+' pins above two-game average on a winning team')+'.');
   else lines.push('🏅 *MVP:* '+(series.length?tied(series,p=>p.series+' scratch pins (top series; no qualifying above-average winner)'):'No qualifying two-game score')+'.');
-  if(shoes.length)lines.push('🧦 *Bowled Out of Their Shoes:* '+tied(shoes,p=>p.series+' total vs. '+(2*p.pre.avg)+' expected (+'+p.delta+' pins; entering avg '+p.pre.avg+')')+'. Somebody check those bowling shoes!');
-  else lines.push('🧦 *Bowled Out of Their Shoes:* No qualifying above-average two-game series this week.');
+  if(shoes.length)lines.push('🧦 *Bowled Outta Their Shoes:* '+tied(shoes,p=>Math.max(...p.scores)+' pins (Game '+[1,2].filter(g=>p.g[g-1]===Math.max(...p.scores)).join(' & ')+') vs. '+p.pre.avg+' entering avg (+'+singleImprovement(p)+' pins)')+'. Somebody check those bowling shoes!');
+  else lines.push('🧦 *Bowled Outta Their Shoes:* No qualifying above-average individual game this week.');
   if(high.length)lines.push('🔥 *High Game:* '+tied(high,p=>Math.max(...p.scores)+' pins (Game '+[1,2].filter(g=>p.g[g-1]===Math.max(...p.scores)).join(' & ')+')')+'.');
   if(series.length)lines.push('👑 *High Series:* '+tied(series,p=>p.g.join(' + ')+' = '+p.series+' pins')+'.');
   if(consistent.length)lines.push('🎯 *Steady Eddie — Consistency Award:* '+tied(consistent,p=>p.g.join(' / ')+' ('+p.spread+'-pin difference)')+'.');
