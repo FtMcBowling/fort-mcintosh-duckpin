@@ -8,14 +8,20 @@ const fmPlayerGames = a => Array.isArray(a)&&a.length===2&&a.every(n=>n===null||
 const fmTeamGames = a => Array.isArray(a)&&a.length===2&&a.every(n=>Number.isFinite(n)&&n>=0);
 const fmHasTotal = n => Number.isFinite(n)&&n>=0;
 const fmTeams = [0,1,2,3];
+const FM_PRACTICE='2026-11-03', FM_FIRST_OFFICIAL='2026-11-10', FM_SEED_METHOD='carry-one-v1';
+function fmUsesSeed(t){return t?.startingAverageMethod===FM_SEED_METHOD}
+function fmIsPractice(state,date,t){return date===FM_PRACTICE&&(t===undefined?state.teams.every(x=>x.practiceSeedDate===date):state.teams[t]?.practiceSeedDate===date)}
+function fmSeedMismatch(state,x){return !!fmUsesSeed(state.teams[x.team])!==!!fmUsesSeed(x.teamInfo)||state.teams[x.team]?.practiceSeedDate!==x.teamInfo?.practiceSeedDate}
+
 function fmBefore(state,id,date){
   const t=state.teams[Math.floor(id/9)],b=t.baseline?.[id%9]||{games:0,pins:0,through:''};
   // A baseline that includes the selected night cannot establish its pre-night average.
   if(b.through&&fmDay(b.through)>=date&&b.games>0)return null;
-  const vals=state.weeks.filter(w=>fmDay(w.date)<date&&(!b.through||fmDay(w.date)>fmDay(b.through)))
+  const vals=state.weeks.filter(w=>!fmIsPractice(state,fmDay(w.date),Math.floor(id/9))&&fmDay(w.date)<date&&(!b.through||fmDay(w.date)>fmDay(b.through)))
     .flatMap(w=>(w.games?.[id]||[]).filter(fmScore));
-  const count=(b.games||0)+vals.length;
-  const avg=count?Math.round(((b.pins||0)+fmSum(vals))/count):Math.round(Number(t.startingAverages?.[id%9])||0);
+  const seed=Math.round(Number(t.startingAverages?.[id%9])||0),weight=fmUsesSeed(t)?1:0;
+  const count=(b.games||0)+vals.length+weight;
+  const avg=count?Math.round(((b.pins||0)+fmSum(vals)+seed*weight)/count):seed;
   return {avg,count};
 }
 function fmWeek(state,date,create=false){
@@ -39,7 +45,7 @@ function fmHistoryPlan(state){
 }
 function fmMergeHistorical(plan,h,t,source,fillOnly=false){
   const date=fmDay(h.date);
-  if(!fmDateValid(date)||!fmMeaningful(h))return;
+  if(!fmDateValid(date)||!fmMeaningful(h)||fmIsPractice(plan.state,date,t))return;
   const s=plan.state,w=fmWeek(s,date,true);w.games||={};
   const label=date+' · '+s.teams[t].name;
   const fields=[];
@@ -107,8 +113,8 @@ function fmDatedHistory(x){
   return {date:x.date,matchups:x.matchups||[[0,1],[2,3]],games,gameTotals,combined:gameTotals?fmSum(gameTotals):undefined,historicalHandicap:hc};
 }
 function fmAudit(state,before,cloudDates=[]){
-  const dates=new Set(cloudDates.filter(d=>d<before));
-  for(const w of state.weeks)if(fmDay(w.date)<before&&(w.scores?.some(fmHasTotal)||w.gameTotals?.some(fmTeamGames)))dates.add(fmDay(w.date));
+  const dates=new Set(cloudDates.filter(d=>d<before&&!fmIsPractice(state,d)));
+  for(const w of state.weeks)if(fmDay(w.date)<before&&!fmIsPractice(state,fmDay(w.date))&&(w.scores?.some(fmHasTotal)||w.gameTotals?.some(fmTeamGames)))dates.add(fmDay(w.date));
   const gaps=[],legacy=[];
   for(const date of [...dates].sort()){
     const w=fmWeek(state,date);
@@ -127,7 +133,7 @@ async function fmBuildHistory(state,date,incoming,files,preferLocal=false){
   const plan=fmHistoryPlan(state);
   // Prefer the newer selected-night team snapshots for each team's earlier records.
   for(const x of incoming)for(const h of x.history||[])if(fmDay(h.date)<date)fmMergeHistorical(plan,h,x.team,'current upload',preferLocal);
-  const days=fmCloudDates(files).filter(d=>d<date);
+  const days=fmCloudDates(files).filter(d=>d<date&&!fmIsPractice(plan.state,d));
   // Before a new night's first upload, the most recent earlier snapshot can recover
   // older manual history that never had a dedicated dated cloud file.
   const readCache=new Map();
@@ -221,6 +227,7 @@ async function fmDriveAction(mode){
     cloudStatus('Checking uploaded history and pre-night averages…');
     await needDrive();
     const files=await listDriveFiles(),incoming=await fmReadCurrent(files,date);
+    if(mode!=='upload'&&incoming.some(x=>fmSeedMismatch(original,x)))throw Error('Starting-average correction differs between this tablet and uploaded records. Apply the season correction on both tablets, upload both assigned pairs, THEN sync. No records changed.');
     let plan=await fmBuildHistory(original,date,incoming,files);
     if(JSON.stringify(data)!==snapshot||$('leagueDate').value!==date)throw Error('Local scores or league date changed during this check. Please try again.');
     if(mode==='upload'&&plan.conflicts.length){
@@ -394,6 +401,7 @@ function fmSaveRecap(){
   $('recapStatus').textContent='Text recap download started.';
 }
 function fmInstallLeagueTools(){
+  $('seasonSeedCorrection').onclick=fmOpenSeedCorrection;
   const record=$('recordWeek');
   if(record){
     const old=record.onclick;
@@ -444,6 +452,7 @@ async function fmRefreshSpectator(connect){
     for(const t of fmTeams){
       const x=await readDriveFile(fmLatestFile(files,date,t));fmValidateDated(x,date,t);incoming.push(x);
     }
+    if(incoming.some(x=>fmUsesSeed(x.teamInfo))&&!incoming.every(x=>fmUsesSeed(x.teamInfo)&&x.teamInfo.practiceSeedDate===FM_PRACTICE))throw Error('Waiting for both tablets to upload the starting-average correction.');
     const pairs=incoming[0].matchups||[[0,1],[2,3]];
     if(incoming.some(x=>!samePairTeams(x.matchups||[[0,1],[2,3]],pairs)))throw Error('Current cloud matchups disagree.');
     const initial=defaults();initial.teams=incoming.map(x=>structuredClone(x.teamInfo));initial.matchups={[date]:pairs};
@@ -467,4 +476,81 @@ async function fmRefreshSpectator(connect){
     specDraw();
   }catch(e){data=old;$('specStatus').textContent='Refresh stopped: '+e.message}
   finally{specBusy=false}
+}
+
+/* One-time explicit conversion of the Nov 3 practice/starting-average record.
+   The live tablet is the source, so names, actual games and settings are retained. */
+function fmDecisionSummary(w,teams){
+  const out={};
+  for(const [a,b] of w.matchups){
+    const aa=[...w.gameTotals[a],w.scores[a]],bb=[...w.gameTotals[b],w.scores[b]];
+    for(let i=0;i<3;i++)out[a+'-'+b+'-'+i]={label:teams[a].name+' vs '+teams[b].name+' — '+['Game 1','Game 2','Combined'][i],winner:aa[i]===bb[i]?'Tie':teams[aa[i]>bb[i]?a:b].name,totals:[aa[i],bb[i]]};
+  }
+  return out;
+}
+function fmSeasonSeedPlan(original,currentDate){
+  if(original.teams.every(t=>fmUsesSeed(t)&&t.practiceSeedDate===FM_PRACTICE)&&!fmWeek(original,FM_PRACTICE))throw Error('Starting-average correction already applied on this tablet.');
+  const state=structuredClone(original),practice=fmWeek(state,FM_PRACTICE);
+  if(!practice||practice.scores?.some(fmHasTotal)||practice.gameTotals?.some(fmTeamGames))throw Error('Expected the November 3 individual-only practice record. Export a league backup for review instead.');
+  if(state.weeks.some(w=>fmDay(w.date)<FM_PRACTICE))throw Error('Earlier historical records exist. Export a league backup for review.');
+  if(state.teams.some(t=>t.baseline?.some(b=>b?.games>0||b?.pins>0)))throw Error('Historical aggregate baselines exist. Export a league backup for review rather than changing them automatically.');
+  const seed=[],newPlayers=[];
+  for(let id=0;id<36;id++){
+    const g=practice.games?.[id];
+    if(!fmPlayerGames(g)||!g.some(fmScore))throw Error('Missing November 3 starting average for bowler '+(id+1)+'.');
+    const vals=g.filter(fmScore),a=Math.round(fmSum(vals)/vals.length),t=state.teams[Math.floor(id/9)],old=Number(t.startingAverages?.[id%9])||0;
+    if(old!==0&&old!==a)throw Error('Existing starting average differs for '+t.players[id%9]+'. Export a backup for review.');
+    seed.push(a);if(vals.length===2)newPlayers.push(id);
+  }
+  if(newPlayers.length!==6)throw Error('November 3 does not match the verified six-new-bowler pattern. Export a backup instead.');
+  const official=state.weeks.filter(w=>fmDay(w.date)>=FM_FIRST_OFFICIAL);
+  if(official.length<7||state.weeks.some(w=>fmDay(w.date)!==FM_PRACTICE&&fmDay(w.date)<FM_FIRST_OFFICIAL)||official.some(w=>!fmFullNight(w)))throw Error('Official history is incomplete. Sync both tablets and export backups before applying the correction.');
+  for(const w of official)fmWeek(state,fmDay(w.date));
+  const prevStandings=standingsFor(official);
+  for(const t of fmTeams){
+    state.teams[t].startingAverages=seed.slice(t*9,t*9+9);
+    state.teams[t].startingAverageMethod=FM_SEED_METHOD;
+    state.teams[t].practiceSeedDate=FM_PRACTICE;
+  }
+  // Keep the original practice scores for audit, outside all official stats.
+  state.practiceStartingRecord=structuredClone(practice);
+  state.weeks=state.weeks.filter(w=>fmDay(w.date)!==FM_PRACTICE);
+  state.handicapLocks||={};state.handicapOverrides||={};state.absencePins||={};
+  const differences=[],weeks=[];
+  for(const w of [...state.weeks].sort((a,b)=>fmDay(a.date).localeCompare(fmDay(b.date)))){
+    const date=fmDay(w.date),old=fmDecisionSummary(w,state.teams),previousTotals=structuredClone(w.gameTotals);
+    const av=fmTeams.map(t=>fmSum(teamKeys(t).map(id=>fmBefore(state,id,date).avg)));
+    const hc=[0,0,0,0];
+    w.matchups.forEach(([a,b],i)=>{
+      const h=[Math.max(0,av[b]-av[a]),Math.max(0,av[a]-av[b])];
+      // Preserve orientation of any stored date's matchup.
+      const actual=(state.matchups?.[date]||w.matchups)[i];
+      if(!samePairTeams(state.matchups?.[date]||w.matchups,w.matchups))throw Error('Stored matchup differs on '+date+'.');
+      state.handicapLocks[date+'-'+i]=orientLock({date,averages:[av[a],av[b]],handicaps:h},[a,b],actual);
+      hc[a]=state.handicapOverrides[date+'-'+a]??h[0];hc[b]=state.handicapOverrides[date+'-'+b]??h[1];
+    });
+    const totals=fmTeams.map(t=>[0,1].map(g=>hc[t]+fmSum(teamKeys(t).map(id=>{
+      const raw=w.games[id][g];return raw===null?Math.floor(fmBefore(state,id,date).avg*.9+1e-9):raw;
+    }))));
+    w.handicaps=hc;w.gameTotals=totals;w.scores=totals.map(fmSum);
+    const next=fmDecisionSummary(w,state.teams);
+    for(const [key,prior] of Object.entries(old))if(prior.winner!==next[key].winner)differences.push(date+' — '+prior.label+': '+prior.winner+' → '+next[key].winner+' ('+prior.totals.join('–')+' → '+next[key].totals.join('–')+')');
+    weeks.push({date,previousTotals,totals});
+  }
+  // Refresh only the active date's locks/credits; no current frames are rewritten.
+  if(fmDateValid(currentDate)&&currentDate>=FM_FIRST_OFFICIAL)fmCurrentChanges(state,currentDate);
+  const standings=standingsFor(state.weeks);
+  return {state,differences,weeks,prevStandings,standings,newPlayers};
+}
+function fmOpenSeedCorrection(){
+  if(document.body.classList.contains('spectator'))return alert('Apply the correction on both scoring tablets only.');
+  try{
+    const date=handicapDate(),snapshot=JSON.stringify(data),plan=fmSeasonSeedPlan(data,date);
+    const lines=plan.state.teams.map((t,i)=>t.name+': '+plan.prevStandings.wins[i]+'–'+plan.prevStandings.losses[i]+' → '+plan.standings.wins[i]+'–'+plan.standings.losses[i]);
+    if(!confirm('NOVEMBER 3 STARTING-AVERAGE CORRECTION\n\nRemove 42 practice/starting entries from official games and pins. Carry one starting average per bowler into all future average calculations. Recalculate '+plan.weeks.length+' official league nights, preserving every actual bowled score, name, and manual handicap override.\n\nChanged decisions:\n'+(plan.differences.join('\n')||'None')+'\n\nStandings:\n'+lines.join('\n')+'\n\nOK saves a pre-correction backup and applies the correction on this tablet. Cancel makes no changes. Apply on both tablets before uploading or syncing.'))return;
+    if(snapshot!==JSON.stringify(data)||date!==handicapDate())throw Error('Scores or date changed. Open the correction again.');
+    downloadJSON(data,'Fort-McIntosh-BEFORE-Starting-Average-Correction.json');
+    data=plan.state;persist();render();
+    alert('Season correction applied. Verify Games, Pins, Average and League standings. Apply on the other tablet, then upload both assigned pairs for the latest completed night before syncing either.');
+  }catch(e){alert(e.message)}
 }
