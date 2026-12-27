@@ -1,0 +1,28 @@
+#fmFinishGame[hidden],#fmFlowDialog[hidden]{display:none!important}
+#fmFlowDialog{background:#111d2e;color:#f3f6fb;border:2px solid #52657d;border-radius:14px;width:min(96vw,1080px);max-height:94dvh;overflow:auto;padding:clamp(12px,2.2vw,28px);box-shadow:0 14px 60px #0008}
+#fmFlowDialog::backdrop{background:#080d16e8}
+#fmFlowDialog h2{font-size:clamp(24px,3.5vw,46px);margin:0 0 6px;color:#fff}
+#fmFlowDialog h3{font-size:clamp(18px,2.5vw,28px);margin:12px 0}
+.fmFlowTitle{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.fmFlowTeams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.fmFlowTeam{padding:16px 10px;background:#22324a;border:2px solid #3b506b;border-radius:10px;text-align:center;min-width:0}
+.fmFlowTeam.fmWinner{border-color:#f6ca61;background:#263e35}
+.fmFlowTeam .fmName{font-size:clamp(16px,2.4vw,28px);font-weight:bold;overflow-wrap:anywhere}
+.fmFlowTeam .fmTotal{font-size:clamp(36px,6vw,76px);font-weight:900;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+.fmFlowTeam .fmCaption{color:#b9cade;font-size:clamp(12px,1.5vw,18px)}
+.fmFlowWinner{color:#ffe08a;font-size:clamp(17px,2.6vw,32px);font-weight:bold;margin:10px 0}
+.fmFlowList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fmFlowList .fmFlowTeam{padding:12px}
+.fmFlowTable{width:100%;border-collapse:collapse;font-size:clamp(12px,1.8vw,20px);text-align:right}
+.fmFlowTable th,.fmFlowTable td{padding:7px 4px;border-bottom:1px solid #52657d}
+.fmFlowTable th:first-child,.fmFlowTable td:first-child{text-align:left;overflow-wrap:anywhere}
+.fmFlowRows{min-height:160px}
+.fmFlowPager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}
+.fmFlowControls{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;border-top:1px solid #506077;padding-top:12px;margin-top:8px}
+.fmFlowControls button{min-height:48px;font-size:16px;font-weight:bold}
+.fmFlowStep{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#22324a;border-radius:8px;padding:10px;margin:8px 0}
+.fmFlowStep .fmStepText{flex:1;min-width:180px}
+.fmFlowStep button{min-height:44px}
+.fmFlowStep strong{color:#a9f0c5}
+#fmFlowStatus{min-height:1.4em;color:#ffdd86}
+@media(max-width:640px){.fmFlowList{grid-template-columns:1fr}.fmFlowRows{min-height:0}.fmFlowTeam{padding:9px}.fmFlowControls button{flex:1}}

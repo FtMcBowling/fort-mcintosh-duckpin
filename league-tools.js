@@ -294,6 +294,7 @@ async function fmDriveAction(mode){
     const status=mode==='upload'?'Upload successful for both assigned teams':mode==='check'?'History check complete':('Synced '+incoming.length+'/4 teams for '+date+(finished?' • season statistics and standings updated':' • waiting for all four current team uploads'));
     cloudStatus(status+recovered+tip+note);
     alert(status+recovered+(plan.audit.legacy.length?'\nOlder combined-only results retained.':'')+(plan.notes.length?'\n'+plan.notes.slice(0,5).join('\n'):''));
+    return {ok:true,mode,teams:incoming.length,finished,date,status};
   }catch(e){
     cloudStatus((mode==='upload'?'Upload':'History/sync')+' stopped: '+e.message);alert(e.message);
   }finally{buttons.forEach(k=>$(k).disabled=false);fmDriveBusy=false}
