@@ -41,10 +41,10 @@ function fmCastPush(pkt){
  if(fmCastOwnerPair!==null&&fmCastOwnerPair!==pkt.pair){fmCastError='Tablet assignment changed. Disconnect and connect to the correct TV.';fmCastAck=0;fmCastUpdate();return}
  fmCastOwnerPair=pkt.pair;
  // Only fields used by the display; animation media is loaded on the receiver.
- const p={...pkt,teams:pkt.teams.map(t=>({...t,players:t.players.map(fmCastSlimPlayer),guest:t.guest?fmCastSlimPlayer(t.guest):null}))};
+ const p={...pkt,teams:pkt.teams.map(t=>({...t,players:t.players.map(x=>fmCastSlimPlayer(x,pkt)),guest:t.guest?fmCastSlimPlayer(t.guest,pkt):null}))};
  fmCastPending={kind:'snapshot',msgId:++fmCastSeq,payload:p};fmCastFlush();
 }
-function fmCastSlimPlayer(p){return {...p,games:p.games.map(({frames,...g})=>g)}}
+function fmCastSlimPlayer(p,pkt){const live=[pkt?.active,pkt?.next,pkt?.deck].includes(String(p.id));return {...p,games:p.games.map(({frames,...g},i)=>live&&i===pkt?.game-1?{...g,frames}:g)}}
 async function fmCastFlush(){
  if(!fmCastSession||fmCastSending||!fmCastPending)return;
  fmCastSending=true;const epoch=fmCastEpoch,session=fmCastSession,m=fmCastPending;fmCastPending=null;
