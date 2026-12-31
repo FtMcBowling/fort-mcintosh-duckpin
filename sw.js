@@ -1,4 +1,4 @@
-const CACHE='fm-62-club-tv-scoreboard';
+const CACHE='fm-63-barn-red-tv-scoreboard';
 const ASSETS=['./','./index.html','./club-animations-01.js','./club-animations-02.js','./club-animations-03.js','./club-animations-04.js','./club-animations-05.js','./club-animations-06.js','./club-animations-07.js','./club-animations-08.js','./club-animations-09.js','./club-animations-10.js','./league-tools.js','./game-flow.js','./game-flow.css','./tv.html','./tv-display.js','./tv-display.js?v=6','./fort-mcintosh-logo.png','./operator-tools.js','./operator-tools.css','./cast-link.js','./tv-cartoon.js','./cast-receiver.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('fmduckpin-shell-')||k.startsWith('fm-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

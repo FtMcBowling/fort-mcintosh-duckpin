@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fort McIntosh • TV Scoreboard</title><link rel="stylesheet" href="./game-flow.css"><style>
-:root{--black:#111113;--panel:#27272b;--gray:#414146;--mid:#77767c;--silver:#d9d7da;--white:#f9f8f8;--maroon:#711d32;--maroon-light:#a8364d;--maroon-dark:#431623;--line:#727176}
+:root{--black:#181818;--panel:#272727;--gray:#353535;--mid:#777777;--silver:#d9d9d9;--white:#ffffff;--maroon:#852723;--maroon-light:#b7493d;--maroon-dark:#672520;--line:#707070}
 *{box-sizing:border-box}
 body{margin:0;background:var(--black);color:var(--white);font:clamp(16px,1.7vw,28px) Arial,system-ui,sans-serif;min-height:100vh;padding:1.4vw}
 header{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:1vw;padding-bottom:1vh;border-bottom:2px solid var(--maroon-light)}
@@ -15,37 +15,37 @@ button{border:1px solid var(--mid);background:var(--gray);color:white;font:inher
 .tvLabel{color:var(--silver);text-transform:uppercase;font-size:.68em;letter-spacing:.09em;font-weight:800}
 .tvTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vw;margin:10px 0}
 .tvTotals section{min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:2px solid var(--mid);border-radius:10px;padding:1vh .9vw;background:var(--gray)}
-.tvTotals .tvLead{background:linear-gradient(155deg,var(--maroon-light),var(--maroon));border-color:#f4dce1}
+.tvTotals .tvLead{background:var(--gray);border-color:var(--maroon-light)}
 .tvTeam{font-weight:800;font-size:clamp(20px,2.7vw,46px);overflow-wrap:anywhere;line-height:1.13}
 .tvScore{font-size:clamp(44px,7.5vw,120px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .tvMeta{font-size:.72em;font-weight:600;color:#f0eeee;margin-top:.35vh;line-height:1.14}
 .tvLeadLine{text-align:center;color:var(--silver);font-weight:800;font-size:.86em;margin:4px 0;line-height:1.1}
 .tvCurrent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45vw;margin:6px 0}
-.tvCurrent>div{min-width:0;background:var(--gray);border:1px solid var(--mid);border-radius:7px;padding:4px .5vw;text-align:center;display:flex;flex-direction:column;justify-content:center}
-.tvCurrent .tvNow{background:var(--maroon);border-color:#d69ba8}
-.tvCurrent .tvNow .tvLabel{color:#f4d8df}
+.tvCurrent>div{min-width:0;background:#484848;border:1px solid var(--mid);border-radius:7px;padding:4px .5vw;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.tvCurrent .tvNow{background:var(--maroon);border-color:#b7493d}
+.tvCurrent .tvNow .tvLabel{color:#f4e8e5}
 .tvCurrent b{display:block;overflow-wrap:anywhere;line-height:1.09}
 .tvActive{background:var(--panel);border:1px solid var(--mid);border-radius:8px;padding:5px .75vw;margin:6px 0;min-width:0}
 .tvActiveHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--white);font-size:.9em;line-height:1.1}
 .tvActiveHeader b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tvActiveHeader span{color:var(--silver);font-size:.77em;font-weight:bold;white-space:nowrap}
 .tvFrameGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.35vw;margin-top:.45vh;min-height:0}
-.tvFrameGrid>div{display:grid;grid-template-rows:auto 1fr 1fr;align-items:center;min-width:0;text-align:center;border:1px solid var(--mid);border-radius:5px;background:#1b1b1e;line-height:1.05;padding:.2vh 0}
+.tvFrameGrid>div{display:grid;grid-template-rows:auto 1fr 1fr;align-items:center;min-width:0;text-align:center;border:1px solid var(--mid);border-radius:5px;background:#202020;line-height:1.05;padding:.2vh 0}
 .tvFrameGrid small{color:var(--silver);font-size:.65em;font-weight:bold}
 .tvFrameGrid strong{font-size:.95em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tvFrameGrid span{font-size:.9em;color:var(--white);font-variant-numeric:tabular-nums;font-weight:800}
-.tvFrameGrid>div.now{background:#e5e1e2;color:#151416;border:2px solid #c76479}
-.tvFrameGrid>div.now small,.tvFrameGrid>div.now span{color:#302b2d}
+.tvFrameGrid>div.now{background:#d9d9d9;color:#181818;border:2px solid #b7493d}
+.tvFrameGrid>div.now small,.tvFrameGrid>div.now span{color:#252525}
 .tvFrameUnavailable{color:var(--silver);font-size:.8em}
 .tvPlayers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vw;margin:6px 0;min-width:0}
 .tvRoster{border:1px solid var(--mid);border-radius:9px;overflow:hidden;padding:0;background:var(--panel);min-width:0;display:flex;flex-direction:column}
 .tvRoster h2{background:var(--maroon-dark);border-bottom:1px solid var(--maroon-light);margin:0;padding:.6vh .75vw;font-size:clamp(17px,2vw,34px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
-.tvRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(2.7em,auto);gap:.6vw;align-items:center;border-top:1px solid #606065;padding:.6vh .65vw;min-width:0}
-.tvRow.active{background:var(--maroon);box-shadow:inset 4px 0 #e0b8c1}
+.tvRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(2.7em,auto);gap:.6vw;align-items:center;border-top:1px solid #606060;padding:.6vh .65vw;min-width:0}
+.tvRow.active{background:var(--maroon);box-shadow:inset 4px 0 #c86b5c}
 .tvRow strong{font-size:1em;min-width:0;overflow-wrap:anywhere;line-height:1.08}
-.tvRow small{font-size:.67em;color:#e2dfe1;font-weight:600;white-space:nowrap}
+.tvRow small{font-size:.67em;color:#e2e2e2;font-weight:600;white-space:nowrap}
 .tvRow b{text-align:right;font-size:1.3em;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-.tvNotice{padding:4px 8px;border-radius:5px;text-align:center;background:#e3dce0;color:#30111e;font-weight:800;font-size:.85em;line-height:1.1}
+.tvNotice{padding:4px 8px;border-radius:5px;text-align:center;background:#e5e5e5;color:#341b19;font-weight:800;font-size:.85em;line-height:1.1}
 .tvFooter{text-align:center;color:var(--silver);font-size:.72em;line-height:1.1;font-weight:600}
 .tvStandings{background:var(--panel);border:1px solid var(--mid);border-radius:10px;padding:1vh 1vw;display:flex;flex-direction:column;min-height:0}
 .tvStandings h2{margin:0;font-size:1.2em;color:var(--white)}
@@ -54,18 +54,18 @@ button{border:1px solid var(--mid);background:var(--gray);color:white;font:inher
 .tvWait{max-width:860px;margin:8vh auto;text-align:center}.tvWait p{color:var(--silver)}.tvWait h2{font-size:clamp(26px,4vw,58px)}
 body.cast-tv{overflow:hidden}
 body.cast-tv header button{display:none}
-#tvCelebration{position:fixed;inset:0;background:#0c0b0e;display:grid;place-items:center;z-index:10}
+#tvCelebration{position:fixed;inset:0;background:#0c0c0c;display:grid;place-items:center;z-index:10}
 #tvCelebration[hidden]{display:none!important}
 #tvCelebration video,#tvCelebration canvas{width:100%;height:100%;object-fit:contain}
 #tvCelebration .tvFallback{text-align:center}
-#tvCelebration .tvFallback h1{font-size:12vw;margin:0;color:#f6eeee}
+#tvCelebration .tvFallback h1{font-size:12vw;margin:0;color:#f6f6f6}
 #tvCelebration .tvFallback p{font-size:3.5vw}
 .tvRecap h2{font-size:clamp(28px,4.6vw,64px);margin:1vh 0}
 .tvRecap .fmFlowTable{font-size:clamp(16px,2.6vw,38px)}
 .tvRecap .fmFlowTeam{padding:1.7vh .9vw;background:var(--gray);border-color:var(--mid)}
-.tvRecap .fmFlowTeam.fmWinner{background:var(--maroon);border-color:#f4dce1}
+.tvRecap .fmFlowTeam.fmWinner{background:var(--gray);border-color:var(--maroon-light)}
 .tvRecap .fmFlowTotal{font-size:8vw}
-.tvRecap .fmFlowWinner{font-size:clamp(24px,3.8vw,52px);color:#f2dce3;margin:1vh 0}
+.tvRecap .fmFlowWinner{font-size:clamp(24px,3.8vw,52px);color:#f2e2df;margin:1vh 0}
 .tvRecap .fmFlowRows{min-height:40vh}
 .tvRecap .fmCaption{color:var(--silver)}
 .tvRecap .fmFlowTable td{padding:1.2vh .5vw;border-color:var(--mid)}
