@@ -142,10 +142,77 @@ function fmOpRecords(){
  let h=['High game','High series','Team high game','Team high series'].map(k=>{let list=a.filter(x=>x.k===k).sort((x,y)=>y.score-x.score);return '<h3>'+k+'</h3><table class="statstable"><tr><th>Bowler / team</th><th>Score</th><th>Date</th><th></th></tr>'+list.slice(0,5).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.score+'</td><td>'+esc(x.date)+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table>'}).join('')+(form.length?'<h3>Most improved recent form</h3><p class="muted">Last 6 recorded games versus preceding 6.</p><table class="statstable"><tr><th>Bowler</th><th>Average change</th></tr>'+form.slice(0,5).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+ (x.delta>0?'+':'')+x.delta.toFixed(1)+'</td></tr>').join('')+'</table>':'');
  const d=fmOpDialog('fmOpRecords','<h2>Fort McIntosh Record Book</h2><p class="muted">This season · available recorded games only. Team scores include handicap and absence credits. Personal scores exclude absence and practice. Career records and past champions need an archived season history.</p>'+h+'<button id="fmOpRecordsClose">Close</button>');$('fmOpRecordsClose').onclick=()=>d.close();d.showModal()
 }
+/* Share only animation choices, never game results, roster, handicaps, or TV pairing. */
+const FM_ANIM_FILE='fmduckpin-shared-animation-settings-v1.json';
+const FM_ANIM_TYPES=['strike','spare','turkey'];
+const FM_ANIM_MODES=['kids','club','christmas','all','custom'];
+let fmAnimBusy=false;
+function fmAnimValidate(payload){
+ if(payload?.schema!=='fmduckpin-shared-animation-settings-v1'||!FM_ANIM_MODES.includes(payload.mode)||!Array.isArray(payload.off)||!payload.prefs||typeof payload.prefs!=='object'||Array.isArray(payload.prefs))throw Error('Invalid shared animation settings.');
+ const allowed=new Set(cartoons.map(c=>c[3])),off=[...new Set(payload.off)],prefs={};
+ if(off.some(k=>typeof k!=='string'||!allowed.has(k)))throw Error('Shared collection contains an unknown animation. Make sure both tablets have the same app update.');
+ for(const [id,v] of Object.entries(payload.prefs)){
+  if(!/^(0|[1-9]|[12][0-9]|3[0-5])$/.test(id)||!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(t=>!FM_ANIM_TYPES.includes(t)))throw Error('Invalid bowler animation preference.');
+  prefs[id]={};for(const t of FM_ANIM_TYPES){const key=v[t]??'';if(typeof key!=='string'||(key&&!cartoons.some(c=>c[1]===t&&c[3]===key)))throw Error('Shared favorite is unavailable on this tablet. Update both tablets.');prefs[id][t]=key}
+ }
+ return {schema:payload.schema,mode:payload.mode,off,prefs,updatedAt:typeof payload.updatedAt==='string'?payload.updatedAt:''};
+}
+function fmAnimCurrent(){return fmAnimValidate({schema:'fmduckpin-shared-animation-settings-v1',mode:cartoonPrefs.mode,off:[...cartoonPrefs.off],prefs:fmOpRead().prefs||{}})}
+function fmAnimCloudFile(files){
+ const found=files.filter(f=>f.name===FM_ANIM_FILE);
+ if(found.length>1)throw Error('Multiple shared animation files found. Contact the administrator; your local choices have not changed.');
+ return found[0]||null;
+}
+function fmAnimCount(p){return Object.values(p.prefs).filter(v=>FM_ANIM_TYPES.some(t=>v[t])).length}
+function fmAnimSetStatus(message){document.querySelectorAll('[data-fm-anim-status]').forEach(el=>el.textContent=message)}
+function fmAnimApply(payload){
+ const a=fmAnimValidate(payload),old=fmAnimCurrent(),oldOp=fmOpRead();
+ try{
+  // Back up local choices only. The operator's undo and correction history stay untouched.
+  localStorage.setItem('fmduckpin-animation-settings-backup-v1',JSON.stringify(old));
+  if(!fmOpWrite({...oldOp,prefs:a.prefs}))throw Error('Preferences could not be saved.');
+  cartoonPrefs.mode=a.mode;cartoonPrefs.off=a.off;saveCartoonPrefs();
+ }catch(e){
+  fmOpWrite(oldOp);cartoonPrefs.mode=old.mode;cartoonPrefs.off=old.off;try{saveCartoonPrefs()}catch{}
+  throw e;
+ }
+ $('cartoonMode').value=a.mode;cartoonSettings();
+}
+async function fmAnimTransfer(mode,refresh,saveBefore){
+ if(fmAnimBusy||fmDriveBusy){fmAnimSetStatus('Another Drive operation is running. Try again shortly.');return}
+ if(mode==='publish'&&saveBefore&&!saveBefore())return;
+ fmAnimBusy=true;document.querySelectorAll('[data-fm-anim-action]').forEach(b=>b.disabled=true);
+ try{
+  fmAnimSetStatus('Connecting to Google Drive…');await needDrive();
+  const f=fmAnimCloudFile(await listDriveFiles());
+  if(mode==='load'){
+   if(!f)throw Error('No shared animation settings yet. Publish them from the tablet with your preferred selections.');
+   const a=fmAnimValidate(await readDriveFile(f));
+   if(!confirm('Use the shared collection and favorites for '+fmAnimCount(a)+' bowler(s)? This replaces this tablet’s current animation choices only. No scores or other settings will change.')){fmAnimSetStatus('Load canceled.');return}
+   fmAnimApply(a);refresh?.();fmAnimSetStatus('Shared animation settings loaded and saved on this tablet.');
+  }else{
+   const a=fmAnimCurrent();
+   if(!confirm('Publish this tablet’s animation collection and all favorites ('+fmAnimCount(a)+' bowler(s)) for both tablets? '+(f?'This replaces the previous shared settings. ':'')+'On the other tablet, select Load shared animations. No scores will change.')){fmAnimSetStatus('Publish canceled.');return}
+   const current=fmAnimCloudFile(await listDriveFiles());
+   if(current?.id!==f?.id||current?.modifiedTime!==f?.modifiedTime)throw Error('The shared file changed elsewhere. Load/review the latest settings and try again.');
+   await writeDriveFile(FM_ANIM_FILE,{...a,updatedAt:new Date().toISOString()},current);
+   fmAnimSetStatus('Published! On the other tablet, tap Load shared animations.');
+  }
+ }catch(e){fmAnimSetStatus('Animation sync stopped: '+e.message);alert(e.message)}
+ finally{fmAnimBusy=false;document.querySelectorAll('[data-fm-anim-action]').forEach(b=>b.disabled=false)}
+}
+function fmAnimShareControls(refresh,saveBefore){
+ const box=document.createElement('div');box.className='fmAnimShare';box.innerHTML='<h3>Share animation settings</h3><p class="muted">Publish from the tablet with the complete favorites and custom collection. Load the shared settings on the other tablet. Scores and sound/volume remain separate.</p><div class="toolbar"><button type="button" class="green" data-fm-anim-action="publish">Publish shared animations</button><button type="button" class="primary" data-fm-anim-action="load">Load shared animations</button></div><p class="muted" role="status" data-fm-anim-status></p>';
+ box.querySelector('[data-fm-anim-action="publish"]').onclick=()=>fmAnimTransfer('publish',refresh,saveBefore);
+ box.querySelector('[data-fm-anim-action="load"]').onclick=()=>fmAnimTransfer('load',refresh);
+ return box;
+}
+
 function fmOpPersonal(){
- const d=fmOpDialog('fmOpPersonal','<h2>Personalized animations</h2><p>Give each regular bowler a favorite strike, spare or turkey animation. Favorites are more likely (~65%) only when allowed in the selected animation mode. Other animations remain random. Settings are local to this tablet.</p><label>Bowler <select id="fmOpAnimBowler">'+Array.from({length:36},(_,i)=>'<option value="'+i+'">'+esc(playerName(i))+' — '+esc(data.teams[teamOf(i)].name)+'</option>').join('')+'</select></label><div id="fmOpAnimChoices"></div><div class="toolbar"><button class="green" id="fmOpAnimSave">Save preferences</button><button id="fmOpAnimClose">Close</button></div><p id="fmOpAnimStatus" role="status"></p>');
+ const d=fmOpDialog('fmOpPersonal','<h2>Personalized animations</h2><p>Give each regular bowler a favorite strike, spare or turkey animation. Favorites are more likely (~65%) only when allowed in the selected animation mode. Other animations remain random. Save preferences on this tablet, then publish once to share with the other tablet.</p><label>Bowler <select id="fmOpAnimBowler">'+Array.from({length:36},(_,i)=>'<option value="'+i+'">'+esc(playerName(i))+' — '+esc(data.teams[teamOf(i)].name)+'</option>').join('')+'</select></label><div id="fmOpAnimChoices"></div><div class="toolbar"><button class="green" id="fmOpAnimSave">Save preferences</button><button id="fmOpAnimClose">Close</button></div><p id="fmOpAnimStatus" role="status"></p>');
  const types=['strike','spare','turkey'],draw=()=>{let v=fmOpRead().prefs?.[$('fmOpAnimBowler').value]||{};$('fmOpAnimChoices').innerHTML=types.map(t=>'<label class="fmOpAnimLabel">'+t+'<select id="fmOpAnim-'+t+'"><option value="">Random</option>'+cartoons.filter(c=>c[1]===t).map(c=>'<option value="'+esc(c[3])+'" '+(v[t]===c[3]?'selected':'')+'>'+esc(c[0])+'</option>').join('')+'</select></label>').join('')};
- $('fmOpAnimBowler').onchange=draw;$('fmOpAnimSave').onclick=()=>{let s=fmOpRead();s.prefs||={};s.prefs[$('fmOpAnimBowler').value]=Object.fromEntries(types.map(t=>[t,$('fmOpAnim-'+t).value]));$('fmOpAnimStatus').textContent=fmOpWrite(s)?'Saved on this tablet.':'Could not save permanently.'};$('fmOpAnimClose').onclick=()=>d.close();draw();d.showModal()
+ const saveCurrent=()=>{let s=fmOpRead();s.prefs||={};s.prefs[$('fmOpAnimBowler').value]=Object.fromEntries(types.map(t=>[t,$('fmOpAnim-'+t).value]));const ok=fmOpWrite(s);$('fmOpAnimStatus').textContent=ok?'Saved on this tablet.':'Could not save permanently.';return ok};
+ $('fmOpAnimBowler').onchange=draw;$('fmOpAnimSave').onclick=saveCurrent;$('fmOpAnimClose').onclick=()=>d.close();d.append(fmAnimShareControls(draw,saveCurrent));draw();d.showModal()
 }
 function fmOpPreferred(type,id,choices){if(id==null||isTemp(id))return null;const key=fmOpRead().prefs?.[id]?.[type];return key&&Math.random()<.65?choices.find(c=>c[3]===key)||null:null}
 function fmOpRecovery(){
@@ -160,6 +227,7 @@ function fmOpInstall(){
  $('fmOpSetupButton').onclick=fmOpSetup;$('fmOpRecoveryButton').onclick=fmOpRecovery;
  const stats=document.createElement('div');stats.className='toolbar fmOpStats';stats.innerHTML='<button id="fmOpProfileBtn" class="primary">Bowler profiles</button><button id="fmOpRecordBtn" class="primary">Record book</button><button id="fmOpAnimBtn">Personalized animations</button>';
  $('statsContent').before(stats);$('fmOpProfileBtn').onclick=()=>fmOpProfile(0);$('fmOpRecordBtn').onclick=fmOpRecords;$('fmOpAnimBtn').onclick=fmOpPersonal;
+ $('animCount').after(fmAnimShareControls());
  fmOpInstallMaster();fmOpInstallUndo();
  const oldDrive=fmDriveAction;fmDriveAction=async function(mode){if(mode==='sync'&&fmOpHasScores()&&!fmDriveBusy)fmOpCheckpoint('Before league sync');return oldDrive.apply(this,arguments)};
  const oldRender=render;render=function(){let r=oldRender.apply(this,arguments);fmOpUpdateUndo();return r};

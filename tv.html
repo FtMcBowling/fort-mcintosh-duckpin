@@ -4,5 +4,41 @@
 body.cast-tv{overflow:hidden}body.cast-tv header button{display:none}body.cast-tv .tvFooter{font-size:.78em}body.cast-tv #tvMain{min-height:78vh}#tvCelebration canvas{width:100%;height:100%;object-fit:contain}
 
 body{padding:1.4vw}.tvTotals{margin:7px 0;gap:12px}.tvTotals section{padding:.6vw}.tvScore{font-size:clamp(40px,5.9vw,94px)}.tvTeam{font-size:clamp(18px,2.2vw,36px)}.tvTotals .tvLead{border-color:#8fe3a5;background:#233e37}.tvLeadLine{text-align:center;color:#b9ed99;font-weight:750;font-size:.82em;margin:5px 0}.tvCurrent{margin:6px 0;padding:4px}.tvCurrent>div{padding:3px 8px}.tvCurrent .tvNow{background:#366344;border-radius:6px}.tvActive{background:#20354d;border:1px solid #5c8bae;border-radius:9px;padding:6px 10px;margin:6px 0}.tvActiveHeader{display:flex;align-items:center;justify-content:space-between;gap:9px;color:#d7f9df;font-size:.84em}.tvActiveHeader span{color:#c2dcee;font-size:.8em}.tvFrameGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:5px}.tvFrameGrid>div{display:grid;grid-template-rows:auto auto auto;text-align:center;border:1px solid #52718e;border-radius:4px;background:#14263c;line-height:1.1;padding:3px 0}.tvFrameGrid>div.now{border:2px solid #b9ed99;background:#355b47}.tvFrameGrid small{color:#b6cde3;font-size:.65em}.tvFrameGrid strong{font-size:.84em}.tvFrameGrid span{font-size:.77em;color:#e0ecfb}.tvPlayers{margin:6px 0;gap:12px}.tvRoster{padding:5px 10px}.tvRoster h2{margin:2px 0 5px;font-size:clamp(16px,1.7vw,27px)}.tvRow{padding:5px 3px;gap:8px}.tvRow strong{font-size:.87em}.tvRow b{font-size:.95em}.tvRow small{font-size:.65em}.tvNotice{padding:5px 10px;border-radius:6px;text-align:center;background:#225f42;color:#e9fbdc;font-weight:800;font-size:.8em}.tvStandings{background:#20354d;border-radius:10px;padding:10px}.tvStandings h2{margin:0;font-size:1em}.tvStandings p{display:flex;justify-content:space-between;gap:10px;margin:8px 0;border-bottom:1px solid #52677e;padding:6px}
-</style></head><body><header><h1>FORT McINTOSH DUCKPIN · TV <span id="tvPair"></span></h1><div class="tools"><span id="tvStatus">Waiting for preview</span><button id="tvFullscreen">Full screen</button><button id="tvDemo">Try demo</button><button id="tvAudio">Sound off</button></div></header><main id="tvMain"><div class="tvWait"><h2>Ready for the lanes</h2><p>Open <b>TV Scoreboard Preview</b> in the scoring app on the same device to see live preview data, or choose <b>Try demo</b> to check TV compatibility.</p><p>This scoreboard is read-only. No score data is changed here.</p></div></main><div id="tvCelebration" hidden><div class="tvFallback"></div></div><video id="fmCastMedia" class="castMediaElement" hidden></video><input type="checkbox" id="partySound" hidden><input type="range" min="0" max="100" id="partyVolume" value="70" hidden><script src="./tv-display.js?v=4"></script><script src="./cast-receiver.js"></script></body></html>
+
+/* Both bowlers use ten full-width frames; size to the TV's actual viewport. */
+.tvLive .tvActive{border-color:#80bd91;background:#203c39}
+.tvLive .tvActiveHeader b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvLive .tvActiveHeader span{white-space:nowrap}
+.tvLive .tvFrameUnavailable{color:#aec4d8;font-size:.75em}
+@media (min-aspect-ratio: 4/3){
+ body.cast-tv{padding:1.2vh 1.4vw;height:100vh;min-height:0}
+ body.cast-tv header{padding-bottom:.6vh}
+ body.cast-tv header h1{font-size:clamp(16px,3vh,34px)}
+ body.cast-tv #tvMain.tvLive{min-height:0}
+ #tvMain.tvLive .tvLabel{font-size:clamp(10px,1.7vh,19px)}
+ .tvLive .tvTotals{margin:.6vh 0;gap:1vw}
+ .tvLive .tvTotals section{padding:.55vh .8vw;border-radius:8px}
+ .tvLive .tvTeam{font-size:clamp(17px,3.1vh,38px);line-height:1.15}
+ .tvLive .tvScore{font-size:clamp(32px,7vh,88px)}
+ .tvLive .tvMeta{margin-top:.4vh;font-size:clamp(10px,1.7vh,20px)}
+ .tvLive .tvLeadLine{font-size:clamp(12px,2vh,25px);margin:.3vh 0}
+ .tvLive .tvCurrent{margin:.5vh 0;padding:.3vh;gap:.3vw}
+ .tvLive .tvCurrent>div{padding:.35vh .5vw}
+ .tvLive .tvCurrent b{font-size:clamp(14px,2.4vh,28px);line-height:1.1}
+ .tvLive .tvActive{margin:.55vh 0;padding:.5vh .7vw}
+ .tvLive .tvActiveHeader{font-size:clamp(13px,2.15vh,25px);line-height:1.1}
+ .tvLive .tvFrameGrid{margin-top:.3vh;gap:.35vw}
+ .tvLive .tvFrameGrid>div{padding:.2vh 0;line-height:1.1;min-width:0}
+ .tvLive .tvFrameGrid small{font-size:clamp(10px,1.55vh,18px)}
+ .tvLive .tvFrameGrid strong,.tvLive .tvFrameGrid span{font-size:clamp(13px,2.15vh,26px)}
+ .tvLive .tvPlayers{margin:.6vh 0;gap:1vw}
+ .tvLive .tvRoster{padding:.4vh .7vw}
+ .tvLive .tvRoster h2{margin:.2vh 0 .4vh;font-size:clamp(14px,2.35vh,28px)}
+ .tvLive .tvRow{padding:.4vh .3vw;gap:.5vw}
+ .tvLive .tvRow strong,.tvLive .tvRow b{font-size:clamp(12px,2.05vh,25px)}
+ .tvLive .tvRow small{font-size:clamp(10px,1.55vh,19px)}
+ .tvLive .tvFooter{font-size:clamp(10px,1.6vh,19px)}
+ .tvLive .tvNotice{padding:.35vh .6vw;font-size:clamp(12px,1.9vh,22px)}
+}
+</style></head><body><header><h1>FORT McINTOSH DUCKPIN · TV <span id="tvPair"></span></h1><div class="tools"><span id="tvStatus">Waiting for preview</span><button id="tvFullscreen">Full screen</button><button id="tvDemo">Try demo</button><button id="tvAudio">Sound off</button></div></header><main id="tvMain"><div class="tvWait"><h2>Ready for the lanes</h2><p>Open <b>TV Scoreboard Preview</b> in the scoring app on the same device to see live preview data, or choose <b>Try demo</b> to check TV compatibility.</p><p>This scoreboard is read-only. No score data is changed here.</p></div></main><div id="tvCelebration" hidden><div class="tvFallback"></div></div><video id="fmCastMedia" class="castMediaElement" hidden></video><input type="checkbox" id="partySound" hidden><input type="range" min="0" max="100" id="partyVolume" value="70" hidden><script src="./tv-display.js?v=5"></script><script src="./cast-receiver.js"></script></body></html>
 
