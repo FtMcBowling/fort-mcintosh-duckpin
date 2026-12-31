@@ -83,6 +83,22 @@ async function fmCastConnect(){
   await fmCastCtx.requestSession();fmCastAttach(fmCastCtx.getCurrentSession());fmFlowPublish(true);
  }catch(e){if(!fmCastSession){fmCastError='Connection did not start. Select the VIZIO TV again.';fmCastUpdate()}}
 }
+/* Re-send the scoreboard to a healthy session, or clear a stale
+   session and let the operator select the intended TV again. */
+async function fmCastReconnect(){
+ if(!fmFlowContext())return alert('Select the matchup assigned to this tablet first.');
+ if(!fmCastReady||!fmCastCtx)return fmCastConnect();
+ const session=fmCastCtx.getCurrentSession();
+ if(!session){fmCastAttach(null);return fmCastConnect()}
+ if(session===fmCastSession&&Date.now()-fmCastAck<12000&&!fmCastError){
+  fmFlowPublish(true);fmCastStatus('Refreshing scoreboard on '+(session.getCastDevice?.()?.friendlyName||'TV'));return;
+ }
+ try{session.endSession(true)}catch(e){fmCastError='Could not end the stale TV session. Use Disconnect TV and try again.';fmCastUpdate();return}
+ fmCastAttach(null);
+ if(!fmCastCtx.getCurrentSession())return fmCastConnect();
+ fmCastError='Stale TV connection cleared. Tap RECONNECT TV again when ready, then choose the correct TV.';
+ fmCastUpdate();
+}
 function fmCastOpenSetup(){
  if(!fmCastDialog){
   fmCastDialog=document.createElement('dialog');fmCastDialog.id='fmCastSettingsDialog';
@@ -105,9 +121,12 @@ function fmCastOpenSetup(){
 function fmCastInstall(){
  fmCastRead();
  $('fmCastConnect').onclick=fmCastConnect;$('fmCastSetup').onclick=fmCastOpenSetup;
+ if(!$('fmCastReconnect')){const b=document.createElement('button');b.id='fmCastReconnect';b.className='primary';b.type='button';b.textContent='RECONNECT TV';b.onclick=fmCastReconnect;$('fmCastConnect').after(b)}
+
  if(!document.body.classList.contains('spectator'))fmCastInit();
  fmCastUpdate();
  setInterval(()=>{if(fmCastReady&&fmCastCtx){const session=fmCastCtx.getCurrentSession();if(session!==fmCastSession)fmCastAttach(session)}if(fmCastSession){fmFlowPublish(true);fmCastUpdate()}},4500);
  window.addEventListener('online',()=>{if(!fmCastReady&&!fmCastLoading)fmCastInit();if(fmCastSession)fmFlowPublish(true)});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&fmCastSession)fmFlowPublish(true)});
 }
+

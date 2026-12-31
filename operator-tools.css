@@ -32,3 +32,12 @@
 .fmOpAnimLabel select{max-width:100%;flex:1}
 #fmOpSetupMsg,#fmOpAnimStatus{color:#fde68a;font-weight:bold}
 @media(max-width:550px){.fmOpPad{grid-template-columns:repeat(4,minmax(40px,1fr))}.fmOpScorecard{grid-template-columns:repeat(5,minmax(0,1fr))}.fmOpFrame button{font-size:12px;min-height:30px}.fmOpBallRow button{font-size:14px}.fmOpDialog{padding:12px}}
+
+
+/* The added operator bar shifts the original controls panel to child 2.
+   Restore it in landscape without changing the existing score-card layout. */
+@media (orientation:landscape) and (min-width:700px){
+ #monitor>.fmOpBar+.panel{display:block}
+ #monitor>.fmOpBar+.panel>.toolbar{display:flex;flex-wrap:wrap;gap:5px}
+ #monitor>.fmOpBar+.panel>.toolbar button{min-height:36px}
+}
